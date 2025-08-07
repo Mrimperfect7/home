@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Virtual Dream Home Builder with Room Builder</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      overflow: hidden;
+    }
+    h1 {
+      position: absolute;
+      top: 10px;
+      left: 20px;
+      z-index: 10;
+      color: #ffffff;
+      background: rgba(0,0,0,0.6);
+      padding: 10px;
+      border-radius: 5px;
+    }
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    button {
+      margin: 5px;
+      padding: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Virtual Dream Home Builder 🏡</h1>
+  <canvas id="home-canvas"></canvas>
+
+  <div id="controls">
+    <button onclick="buildRoom()">Build Room</button>
+    <button onclick="addChair()">Add Chair</button>
+    <button onclick="checkVastu()">Check Bhoomishasthram</button>
+  </div>
+
+  <!-- Three.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+
+  <script>
+    let scene, camera, renderer;
+
+    function init() {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("home-canvas"), antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0xaad8f0);
+
+      // Lights
+      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+      const directional = new THREE.DirectionalLight(0xffffff, 0.6);
+      directional.position.set(5, 10, 7.5);
+      scene.add(ambient);
+      scene.add(directional);
+
+      // Floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshStandardMaterial({ color: 0xdddddd })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      camera.position.set(15, 10, 15);
+      camera.lookAt(0, 0, 0);
+
+      animate();
+    }
+
+    function buildRoom() {
+      const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x888888 });
+
+      const wallThickness = 0.5;
+      const wallHeight = 4;
+      const roomSize = 20;
+
+      const walls = [
+        // North wall
+        { x: 0, y: 2, z: -roomSize / 2, w: roomSize, d: wallThickness },
+        // South wall
+        { x: 0, y: 2, z: roomSize / 2, w: roomSize, d: wallThickness },
+        // West wall
+        { x: -roomSize / 2, y: 2, z: 0, w: wallThickness, d: roomSize },
+        // East wall
+        { x: roomSize / 2, y: 2, z: 0, w: wallThickness, d: roomSize }
+      ];
+
+      walls.forEach(w => {
+        const geometry = new THREE.BoxGeometry(w.w, wallHeight, w.d);
+        const wall = new THREE.Mesh(geometry, wallMaterial);
+        wall.position.set(w.x, w.y, w.z);
+        wall.name = "wall";
+        scene.add(wall);
+      });
+    }
+
+    function addChair() {
+      const geometry = new THREE.BoxGeometry(1, 1, 1);
+      const material = new THREE.MeshStandardMaterial({ color: Math.random() * 0xffffff });
+      const box = new THREE.Mesh(geometry, material);
+      box.position.set(Math.random() * 10 - 5, 0.5, Math.random() * 10 - 5);
+      box.name = "chair";
+      scene.add(box);
+    }
+
+    function checkVastu() {
+      let issues = [];
+      scene.children.forEach(obj => {
+        if (obj.name === "chair") {
+          if (obj.position.x < 0) {
+            issues.push("Chair at X < 0 → move East (right)");
+          }
+          if (obj.position.z < 0) {
+            issues.push("Chair at Z < 0 → move North (up)");
+          }
+        }
+      });
+
+      if (issues.length === 0) {
+        alert("✅ All items aligned with Bhoomishasthram.");
+      } else {
+        alert("📌 Bhoomishasthram Tips:\n\n" + issues.join("\n"));
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    init();
+  </script>
+</body>
+</html>
